@@ -1,3 +1,4 @@
+import {bungaree} from './bungaree.js'
 import {people} from './people.js'
 import {cuttle} from './cuttle.js'
 import {mission} from './mission.js'
@@ -10,7 +11,7 @@ import {vehicle} from './drone.js'
 import {life} from './life.js'
 import {bed,terrain,subLight} from './terrain.js'
 const $=id=>document.getElementById(id), {sin,cos,abs,PI,min,max}=Math,clamp=T.MathUtils.clamp
-const places=['Jetty approach','Beach','Dive stairs','Under the jetty','Reef edge','Historic anchor','Reef chain','Hiro Yoshida','Overhead','Outer steps']
+const places=['Jetty approach','Beach','Dive stairs','Under the jetty','Reef edge','Historic anchor','Reef chain','Hiro Yoshida','Overhead','Outer steps','RV Bungaree']
 let intro=true
 function loaded(done){
  if(!intro)return
@@ -40,18 +41,24 @@ function start(){
  const sky=new T.HemisphereLight(0xe0f3ff,0xcebea3,1.6),sun=new T.DirectionalLight(0xfff3dc,2.25)
  scene.add(sky,sun,sun.target)
  sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-32,right:32,top:32,bottom:-32,near:1,far:160});sun.shadow.normalBias=.028;sun.shadow.bias=-.00022
- const sea=ocean(scene);terrain(scene,sea);pier(T,scene,270);const animate=life(T,scene,270,bed),drone=vehicle(scene);const classUpdate=divers(T,scene,bed,10,12),draw=glow(render)
+ const vessel=bungaree(scene),sea=ocean(scene);terrain(scene,sea);pier(T,scene,270);const animate=life(T,scene,270,bed),drone=vehicle(scene);const classUpdate=divers(T,scene,bed,10,12),draw=glow(render)
  const haze=new T.FogExp2(0xb7d9eb,.0027),murk=new T.FogExp2(0x087388,.09)
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6000},()=>Math.random()*24-12),3))
  const plankton=new T.Points(dust,new T.PointsMaterial({size:.014,color:0xe6fff9,opacity:.46,transparent:true,depthWrite:false}));scene.add(plankton)
  let p=drone.root.position,v=new T.Vector3(),yaw,pitch,auto=null,fp=false,t=0,last=0,keys={},drag=false,wet=false
- const stops=[['Jetty approach',7.4,7.5,61,.205,-.18],['Beach',-9,6,274,-.24,-.23],['Dive stairs',10,5,171,.53,-.31],['Under the jetty',.1,-2.3,27,0,-.12],['Reef edge',7,-2.7,3,.38,-.18],['Historic anchor',-129.1,-3.62,.1,.18,-.27],['Reef chain',44,-3.6,5,-.15,-.22],['Hiro Yoshida',10,-4,18.5,0,-.11],['Overhead',54,161,134,Math.PI/2,-1.245],['Outer steps',14,6,23,.66,-.36]]
- function go(i){const [,x,y,z,a,b]=stops[i];drone.root.rotation.z=0;fp=i>=5&&i<=8;p.set(x,y,z);v.set(0,0,0);yaw=a;pitch=b;auto=null;keys={};$('panel').close()}
+ const stops=[['Jetty approach',7.4,7.5,61,.205,-.18],['Beach',-9,6,274,-.24,-.23],['Dive stairs',10,5,171,.53,-.31],['Under the jetty',.1,-2.3,27,0,-.12],['Reef edge',7,-2.7,3,.38,-.18],['Historic anchor',-129.1,-3.62,.1,.18,-.27],['Reef chain',44,-3.6,5,-.15,-.22],['Hiro Yoshida',10,-4,18.5,0,-.11],['Overhead',54,161,134,Math.PI/2,-1.245],['Outer steps',14,6,23,.66,-.36],['RV Bungaree',0,4,0,0,0]]
+ function go(i){const [,x,y,z,a,b]=stops[i];drone.root.rotation.z=0;fp=i>=5&&i<=8;p.set(x,y,z);v.set(0,0,0);yaw=a;pitch=b
+ if(i===10){
+ const angle=vessel.hull.rotation.y+1.1
+ p.set(vessel.point.x+11*sin(angle),4,vessel.point.z+11*cos(angle))
+ fp=true;yaw=angle;pitch=-.25
+ }
+ auto=null;keys={};$('panel').close()}
  go(0)
  function message(s){let el=$('msg');el.textContent=s;el.style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>el.style.opacity=0,4000)}
  function toggle(){auto=auto==='down'?'up':auto==='up'?'down':p.y>0?'down':'up';if(auto==='down'&&bed(p.x,p.z)>-1.2){auto=null;message('Fly over deeper water to dive')}}
  const updatePeople=people(T,scene,bed),follow=cuttle(T,scene,bed)
- const game=mission(scene,camera,drone,bed,go,(a,b,c)=>{yaw=a;pitch=b;fp=c;v.set(0,0,0)},message,alarm,enableSound)
+ const game=mission(scene,camera,drone,bed,go,(a,b,c)=>{yaw=a;pitch=b;fp=c;v.set(0,0,0)},message,alarm,enableSound,vessel)
  subLight(scene,sea)
  $('toggle').onclick=toggle
  const panel=$('panel'),section=document.querySelector('section')
@@ -99,7 +106,9 @@ function start(){
  map.fillStyle='#21858a';map.fillRect(-8,-600,284,1200);map.fillStyle='#d3c397';map.fillRect(270,-600,200,1200)
  map.fillStyle='#617965';for(let i=-130;i<300;i++)map.fillRect(-34+sin(i*.3)*3,i,29+sin(i*.17)*4,1.3)
  map.fillStyle='#f2e4c6';map.fillRect(0,-3,300,6)
- map.strokeStyle='white';map.lineWidth=2;map.beginPath();map.arc(-1,130,8,0,7);map.stroke();map.restore()
+ map.strokeStyle='white';map.lineWidth=2;map.beginPath();map.arc(-1,130,8,0,7);map.stroke();map.save();map.translate(vessel.point.z,-vessel.point.x);map.rotate(Math.PI/2-vessel.hull.rotation.y)
+ map.fillStyle='white';map.strokeStyle='#13354a';map.lineWidth=2;map.beginPath();map.moveTo(0,-10);map.lineTo(-5,-3);map.lineTo(-5,8);map.lineTo(5,8);map.lineTo(5,-3);map.closePath();map.fill();map.stroke()
+ map.restore();map.restore()
  map.save();map.translate(150,150);map.rotate(hdg*PI/180);map.fillStyle='#ffda62';map.strokeStyle='#103445';map.lineWidth=3;map.beginPath();map.moveTo(0,-21);map.lineTo(14,15);map.lineTo(0,9);map.lineTo(-14,15);map.closePath();map.fill();map.stroke();map.restore()
  map.font='bold 23px Arial';map.fillStyle='white';map.fillText('N',141,35)
  }
@@ -144,7 +153,7 @@ function start(){
  scene.fog=wet?murk:haze;scene.background=scene.fog.color
  sun.target.position.copy(p);sun.position.set(12,47,-62).add(p)
  plankton.visible=wet;plankton.position.set(p.x+sin(t*.1),p.y+.22*sin(t),p.z)
- sea.update(t,camera);animate(t,p);classUpdate(t);updatePeople(t);follow(t,dt,p,yaw);hud();game.aim(map)
+ vessel.update(t);sea.update(t,camera);animate(t,p);classUpdate(t);updatePeople(t);follow(t,dt,p,yaw);hud();game.aim(map)
  const taking=game.snap()
  if(taking)drone.root.visible=false
  draw(scene,camera)

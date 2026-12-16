@@ -2,13 +2,15 @@ import * as T from 'three'
 import {patrol,clearWater,sweep} from './encounters.js'
 import {predators} from './predators.js'
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a),{sin,cos,min,max,abs,hypot,atan2,PI}=Math,clamp=T.MathUtils.clamp
-const targets=[
+const fixedTargets=[
  {label:'Jetty from above',point:V(0,3.5,134),approach:V(54,161,134),range:230},
  {label:'Scientific diver training group',point:V(10,-4.3,11.39),approach:V(10,-3.9,18.5),range:9},
  {label:'Reef chain',point:V(45,-5.6,0),approach:V(45,-3.5,5),range:9},
  {label:'Historic anchor',point:V(-130,-4.88,-5),approach:V(-130,-3.7,.2),range:9}
 ]
-export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enableSound){
+export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enableSound,vessel){
+ const boat={label:"RV Bungaree",point:vessel.point,approach:vessel.point,range:35}
+ const targets=[...fixedTargets,boat]
  const wildlife=predators(T,scene,bed),p=drone.root.position, report=$('report'),duration=240
  let state='free',selected=0,health=100,battery=duration,photos={},shoot=false,ready=-1,attack,triggerfishClock,gullClock,sinking=0,loss,hitCooldown=0
  const helicopter=patrol(T,scene,p,damage)
@@ -19,6 +21,10 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  rows.forEach((b,i)=>b.onclick=()=>{if(state==='free')brief();else if(state==='live'&&!photos[i]){selected=i;face()}})
  function face(){
  const pt=targets[selected],close=p.y<0&&p.distanceTo(pt.point)<14,goal=close?pt.point:pt.approach
+ if(pt===boat){
+ const dist=hypot(p.x-goal.x,p.z-goal.z)
+ orient(atan2(p.x-goal.x,p.z-goal.z),p.y<0?-.08:atan2(goal.y-p.y,dist),true);return
+ }
  if(!selected&&p.y>=38){orient(atan2(p.x,p.z-134),atan2(3.5-p.y,hypot(p.x,p.z-134)),true);return}
  orient(atan2(p.x-goal.x,p.z-goal.z),close?atan2(goal.y-p.y,hypot(p.x-goal.x,p.z-goal.z)):-.13,true)
  }
@@ -30,7 +36,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  }
  function brief(){
  display('Flinders University   /   Maritime archaeology','Your first field assignment',
- 'You’re an archaeology student learning to fly a drone and pilot it underwater as a remotely operated vehicle (ROV). Your photographs will help the maritime archaeology team document the site and the people working there.\n\nYou have four minutes to photograph the jetty from above, the historic anchor, the reef chain and the scientific diver training group. Centre dive leader Hiro Yoshida as he hovers in the Buddha pose.\n\nA curious triggerfish may bump your drone. Select a subject to face it. Move with WASD, dive with Space and press F when the frame turns green. Dodge with A or D.', 'Launch mission')
+ 'You’re an archaeology student learning to fly a drone and pilot it underwater as a remotely operated vehicle (ROV). Your photographs will help the maritime archaeology team document the site and the people working there.\n\nYou have four minutes to photograph the jetty from above, RV Bungaree, the historic anchor, the reef chain and the scientific diver training group. Find Flinders’ research catamaran north of the jetty and photograph it from the air. Centre dive leader Hiro Yoshida as he hovers in the Buddha pose.\n\nA curious triggerfish may bump your drone. Select a subject to face it. Move with WASD, dive with Space and press F when the frame turns green. Dodge with A or D.', 'Launch mission')
  }
  function clearAttack(){
  attack=null;wildlife.triggerfish.visible=wildlife.gull.visible=false;$('danger').hidden=true
@@ -43,7 +49,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  for(const id of ['stats','guide','shoot','aim'])$(id).hidden=!play
  $('sites').hidden=play;$('begin').textContent=play?'Pause mission':'Photo mission'
  $('survey').className=play?'':'compact'
- $('count').textContent='0 / 4';rows.forEach(b=>b.className='')
+ $('count').textContent='0 / '+targets.length;rows.forEach(b=>b.className='')
  reset(play?8:0)
  if(play)message('F to photograph  ·  Click the next subject to turn towards it')
  else message('Free flight  ·  Locations unlocked')
@@ -59,8 +65,8 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  function finish(won){
  state='over';helicopter.reset();clearAttack();document.querySelector('main').hidden=true
  const n=Object.keys(photos).length
- display(won?'Survey complete  /  4 of 4':'Signal lost  /  '+n+' of 4',won?'Field assignment complete.':'Game over',
- won?'All four shots are in the project archive. Hiro has finally exhaled. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+Math.round(health)+'% health. Click a photograph to save it.':loss+(n?' The recovered photographs are yours to keep.':''),'Try again',true)
+ display((won?'Survey complete':'Signal lost')+'  /  '+n+' of '+targets.length,won?'Field assignment complete.':'Game over',
+ won?'All five shots are in the project archive. Hiro has finally exhaled. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+Math.round(health)+'% health. Click a photograph to save it.':loss+(n?' The recovered photographs are yours to keep.':''),'Try again',true)
  }
  function fail(why){
  loss=why;helicopter.reset();$('batteryAlert').hidden=true;state='sinking';sinking=0;health=0;shoot=false
@@ -173,16 +179,27 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  $('d'+i).textContent=photos[i]?'Saved':Math.round(dist)+' m'
  rows[i].className=photos[i]?'done':selected===i?'selected':''
  if(photos[i])return
- const ok=i===0?p.y>=38&&camera.getWorldDirection(V()).y<-.65:p.y<-.5&&dist>1.25
+ const isBoat=targets[i]===boat
+ const ok=isBoat?p.y>1.6&&camera.position.y>1.6&&dist>=5:i===0?p.y>=38&&camera.getWorldDirection(V()).y<-.65:p.y<-.5&&dist>1.25
  let visible=ok&&dist<range&&abs(loc.x)<.56&&abs(loc.y)<.58&&loc.z<1&&loc.z>0
  if(i===1)visible=visible&&leaderVisible&&abs(loc.x)<.135&&abs(loc.y)<.225
+ if(isBoat&&visible){
+ // Both ends and the roof need to be visible. Avoid scoring through the pier.
+ const angle=vessel.hull.rotation.y
+ for(const [offset,y] of [[3.75,.25],[-4.3,.25],[0,2.85]]){
+ const v=V(point.x+sin(angle)*offset,y,point.z+cos(angle)*offset).project(camera)
+ if(v.z>=1||v.z<=0||abs(v.x)>.91||abs(v.y)>.89)visible=false
+ }
+ const from=camera.position
+ if(from.x<2&&from.y+(point.y-from.y)*(2-from.x)/(point.x-from.x)<4.6)visible=false
+ }
  if(visible&&i)for(let k=1;k<12;k++){const q=camera.position.clone().lerp(point,k/12);if(q.y<bed(q.x,q.z)-.04)visible=false}
  if(visible)ready=i
  const u=(point.z-p.z)*.86,v=(p.x-point.x)*.86,r=max(1,hypot(u,v)/128)
  map.fillStyle=selected===i?'#ffcb41':'#fff';map.beginPath();map.arc(150+u/r,150+v/r,selected===i?8:5,0,2*PI);map.fill()
  })
  const q=targets[selected],d=hypot(p.x-q.approach.x,p.z-q.approach.z)
- const hint=selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':selected===1?'Centre the hovering leader':'Select the subject to aim'
+ const hint=q===boat?(p.y<=1.6?'Rise above the water':d>34?'Follow the moving marker':d<5?'Back up with S':'Select the boat to reframe'):selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':selected===1?'Centre the hovering leader':'Select the subject to aim'
  $('guide').textContent=ready>=0?targets[ready].label+'   ·   In frame':q.label+'   ·   '+hint
  $('shoot').className='middle'+(ready>=0?' lock':'');$('aim').className=ready>=0?'lock':''
  $('capture').textContent=ready>=0?'Take photo · F':'Photo · F'
@@ -196,8 +213,8 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  function save(canvas){
  photos[ready]=canvas.toDataURL('image/jpeg',.93)
  $('flash').animate([{opacity:.82},{opacity:0}],{duration:260})
- const n=Object.keys(photos).length;$('count').textContent=n+' / 4'
- if(n===4){finish(true);return}
+ const n=Object.keys(photos).length;$('count').textContent=n+' / '+targets.length
+ if(n===targets.length){finish(true);return}
  message(targets[ready].label+' saved  ·  Select your next subject')
  selected=targets.findIndex((_,i)=>!photos[i])
  }

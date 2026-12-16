@@ -60,3 +60,6 @@ meter::-webkit-meter-even-less-good-value{background:#ff806d}
 #targets button:before,#targets button span{flex-shrink:0}
 #guide{max-width:45vw;text-align:center;white-space:normal}
 @media(prefers-reduced-motion:reduce){#splash div:after,#batteryAlert{animation:none}}
+#album a:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}
+#report{max-height:92dvh;overflow-y:auto}
+#report:has(#album a) #album img{max-height:15vh;object-fit:cover}
