@@ -63,3 +63,10 @@ meter::-webkit-meter-even-less-good-value{background:#ff806d}
 #album a:last-child:nth-child(odd){grid-column:1/-1;justify-self:center;width:50%}
 #report{max-height:92dvh;overflow-y:auto}
 #report:has(#album a) #album img{max-height:15vh;object-fit:cover}
+#award{margin:10px 0 16px;text-align:center;color:#bae0e5;font-size:12px;border:1px solid #f6cf7470;border-radius:15px;padding:14px;background:radial-gradient(ellipse,#195466,#071f2a)}
+#award strong{display:block;color:#ffda79;font-size:16px}
+#model{width:100%;aspect-ratio:2;display:block;touch-action:none;cursor:grab}
+#model:active{cursor:grabbing}
+#report:has(#award:not([hidden])) .row{position:sticky;bottom:0}
+#report:has(#album a:nth-child(6)) #album{grid-template-columns:repeat(3,1fr)}
+#report:has(#album a:nth-child(6)) #album a:last-child{grid-column:auto;width:100%}

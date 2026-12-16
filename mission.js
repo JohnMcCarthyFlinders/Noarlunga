@@ -1,3 +1,4 @@
+import {survey,viewer} from './survey.js'
 import * as T from 'three'
 import {patrol,clearWater,sweep} from './encounters.js'
 import {predators} from './predators.js'
@@ -11,6 +12,13 @@ const fixedTargets=[
 export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enableSound,vessel){
  const boat={label:"RV Bungaree",point:vessel.point,approach:vessel.point,range:35}
  const targets=[...fixedTargets,boat]
+ const anchor=scene.getObjectByName('Survey anchor'),scan=survey(anchor),shots=[]
+ targets[3].point=anchor.position
+ let drawAward,scanHint=''
+ function albumItems(){
+ const items=Object.entries(photos).filter(([i])=>i!=='3').map(([i,url])=>[targets[i].label,url])
+ return items.concat(shots.map((url,i)=>['Anchor view '+(i+1),url]))
+ }
  const wildlife=predators(T,scene,bed),p=drone.root.position, report=$('report'),duration=240
  let state='free',selected=0,health=100,battery=duration,photos={},shoot=false,ready=-1,attack,triggerfishClock,gullClock,sinking=0,loss,hitCooldown=0
  const helicopter=patrol(T,scene,p,damage)
@@ -30,13 +38,19 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  }
  function display(label,title,story,action,album=false){
  $('status').textContent=label;$('title').textContent=title;$('story').textContent=story
- $('album').innerHTML=album?Object.entries(photos).map(([i,url])=>'<a href="'+url+'" download="Noarlunga-'+i+'.jpg"><img alt="'+targets[i].label+'" src="'+url+'"><span>'+targets[i].label+'　↓</span></a>').join(''):''
+ $('album').innerHTML=album?albumItems().map(([label,url],i)=>'<a href="'+url+'" download="Noarlunga-'+i+'.jpg"><img alt="'+label+'" src="'+url+'"><span>'+label+'　↓</span></a>').join(''):''
  $('launch').textContent=action;$('free').textContent='Free flight'
+ $('award').hidden=!album||shots.length!==5
  report.showModal()
+ report.scrollTop=0
+ if(!$('award').hidden){
+ drawAward??=viewer(anchor,$('model'))
+ drawAward()
+ }
  }
  function brief(){
  display('Flinders University   /   Maritime archaeology','Your first field assignment',
- 'You’re an archaeology student learning to fly a drone and pilot it underwater as a remotely operated vehicle (ROV). Your photographs will help the maritime archaeology team document the site and the people working there.\n\nYou have four minutes to photograph the jetty from above, RV Bungaree, the historic anchor, the reef chain and the scientific diver training group. Find Flinders’ research catamaran north of the jetty and photograph it from the air. Centre dive leader Hiro Yoshida as he hovers in the Buddha pose.\n\nA curious triggerfish may bump your drone. Select a subject to face it. Move with WASD, dive with Space and press F when the frame turns green. Dodge with A or D.', 'Launch mission')
+ 'You’re an archaeology student learning to fly a drone and pilot it underwater as a remotely operated vehicle (ROV). Your photographs will help the maritime archaeology team document the site and the people working there.\n\nIn four minutes, photograph the jetty and RV Bungaree from the air, then dive to record the reef chain and scientific diver training group. Centre dive leader Hiro Yoshida as he hovers in the Buddha pose.\n\nAnchor photogrammetry • Take five overlapping views from 3–7 m away. Move at least 15° around the anchor between shots to unlock its 3D model.\n\nWatch for triggerfish. Select a subject to face it. Move with WASD, dive with Space and press F when the frame turns green. Dodge with A or D.', 'Launch mission')
  }
  function clearAttack(){
  attack=null;wildlife.triggerfish.visible=wildlife.gull.visible=false;$('danger').hidden=true
@@ -44,7 +58,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  function mode(play){
  if(play)enableSound()
  helicopter.reset();nextBeep=48;$('batteryAlert').hidden=true
- report.close();state=play?'live':'free';health=100;battery=duration;photos={};selected=0;ready=-1;shoot=false;hitCooldown=0;triggerfishClock=13;gullClock=8;sinking=0
+ shots.length=scan.views.length=0;scanHint='';report.close();state=play?'live':'free';health=100;battery=duration;photos={};selected=0;ready=-1;shoot=false;hitCooldown=0;triggerfishClock=13;gullClock=8;sinking=0
  document.querySelector('main').hidden=false;clearAttack();$('black').style.opacity=0
  for(const id of ['stats','guide','shoot','aim'])$(id).hidden=!play
  $('sites').hidden=play;$('begin').textContent=play?'Pause mission':'Photo mission'
@@ -55,7 +69,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  else message('Free flight  ·  Locations unlocked')
  }
  function pause(){
- display('Mission paused','Field notes','Select a subject to turn towards its approach. W flies forward. Hold Shift for speed, Q to descend and E to rise. Space crosses the surface. Select the subject again at close range to frame it. F takes the photo. Strafe sideways when warned. Click a photo below to save it.', 'Resume',true)
+ display('Mission paused','Field notes','Select a subject to turn towards its approach. W flies forward. Hold Shift for speed, Q to descend and E to rise. Space crosses the surface. Select the subject again at close range to frame it. F takes the photo. Strafe sideways when warned. For the anchor, move sideways between five views at 3–7 m. Select the anchor again to reframe. Click any photo to save it.', 'Resume',true)
  }
  $('begin').onclick=()=>state==='live'?pause():brief()
  $('launch').onclick=()=>{if(state==='live')report.close();else mode(true)}
@@ -66,7 +80,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  state='over';helicopter.reset();clearAttack();document.querySelector('main').hidden=true
  const n=Object.keys(photos).length
  display((won?'Survey complete':'Signal lost')+'  /  '+n+' of '+targets.length,won?'Field assignment complete.':'Game over',
- won?'All five shots are in the project archive. Hiro has finally exhaled. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+Math.round(health)+'% health. Click a photograph to save it.':loss+(n?' The recovered photographs are yours to keep.':''),'Try again',true)
+ won?'All nine photos are in the project archive. You earned the 3D anchor model. Hiro has finally exhaled. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+Math.round(health)+'% health. Click a photograph to save it.':loss+(albumItems().length?' The recovered photographs are yours to keep.':''),'Try again',true)
  }
  function fail(why){
  loss=why;helicopter.reset();$('batteryAlert').hidden=true;state='sinking';sinking=0;health=0;shoot=false
@@ -173,15 +187,19 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  camera.updateMatrixWorld()
  const leaderVisible=trackLeader()
  if(state!=='live')return
- ready=-1
+ ready=-1;scanHint=''
  targets.forEach(({point,range},i)=>{
  const dist=point.distanceTo(p),loc=point.clone().project(camera)
- $('d'+i).textContent=photos[i]?'Saved':Math.round(dist)+' m'
+ $('d'+i).textContent=photos[i]?(i===3?'5/5 ✓':'Saved'):i===3?shots.length+'/5 · '+camera.position.distanceTo(point).toFixed(1)+' m':Math.round(dist)+' m'
  rows[i].className=photos[i]?'done':selected===i?'selected':''
  if(photos[i])return
  const isBoat=targets[i]===boat
  const ok=isBoat?p.y>1.6&&camera.position.y>1.6&&dist>=5:i===0?p.y>=38&&camera.getWorldDirection(V()).y<-.65:p.y<-.5&&dist>1.25
  let visible=ok&&dist<range&&abs(loc.x)<.56&&abs(loc.y)<.58&&loc.z<1&&loc.z>0
+ if(i===3){
+ scanHint=scan.check(camera,bed)
+ visible=p.y<-.15&&!scanHint
+ }
  if(i===1)visible=visible&&leaderVisible&&abs(loc.x)<.135&&abs(loc.y)<.225
  if(isBoat&&visible){
  // Both ends and the roof need to be visible. Avoid scoring through the pier.
@@ -199,24 +217,34 @@ export function mission(scene,camera,drone,bed,reset,orient,message,alarm,enable
  map.fillStyle=selected===i?'#ffcb41':'#fff';map.beginPath();map.arc(150+u/r,150+v/r,selected===i?8:5,0,2*PI);map.fill()
  })
  const q=targets[selected],d=hypot(p.x-q.approach.x,p.z-q.approach.z)
- const hint=q===boat?(p.y<=1.6?'Rise above the water':d>34?'Follow the moving marker':d<5?'Back up with S':'Select the boat to reframe'):selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':selected===1?'Centre the hovering leader':'Select the subject to aim'
- $('guide').textContent=ready>=0?targets[ready].label+'   ·   In frame':q.label+'   ·   '+hint
+ const hint=selected===3&&camera.position.distanceTo(q.point)<12?scanHint:q===boat?(p.y<=1.6?'Rise above the water':d>34?'Follow the moving marker':d<5?'Back up with S':'Select the boat to reframe'):selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':selected===1?'Centre the hovering leader':'Select the subject to aim'
+ $('guide').textContent=ready===3?'Anchor view '+(shots.length+1)+' / 5   ·   In frame':ready>=0?targets[ready].label+'   ·   In frame':q.label+'   ·   '+hint
  $('shoot').className='middle'+(ready>=0?' lock':'');$('aim').className=ready>=0?'lock':''
  $('capture').textContent=ready>=0?'Take photo · F':'Photo · F'
  }
  function snap(){
  if(!shoot||state!=='live')return false
  shoot=false
- if(ready<0){message('Move closer and centre an unchecked subject');return false}
+ if(ready<0){message(selected===3&&scanHint?scanHint:'Move closer and centre an unchecked subject');return false}
  return true
  }
  function save(canvas){
- photos[ready]=canvas.toDataURL('image/jpeg',.93)
+ const url=canvas.toDataURL('image/jpeg',.93)
  $('flash').animate([{opacity:.82},{opacity:0}],{duration:260})
+ if(ready===3){
+ scan.record(camera);shots.push(url)
+ if(shots.length<5){
+ selected=3
+ message('Anchor '+shots.length+'/5  ·  Strafe with A or D, then select the anchor to reframe')
+ return
+ }
+ }
+ photos[ready]=url
  const n=Object.keys(photos).length;$('count').textContent=n+' / '+targets.length
  if(n===targets.length){finish(true);return}
- message(targets[ready].label+' saved  ·  Select your next subject')
  selected=targets.findIndex((_,i)=>!photos[i])
+ if(ready===3)display('Photogrammetry award   /   5 of 5 views','3D anchor model unlocked','Your five overlapping photographs complete the anchor survey. The mission clock is paused.','Resume',true)
+ else message(targets[ready].label+' saved  ·  Select your next subject')
  }
  return {brief,update,aim,snap,save,damage,get live(){return state==='live'},get sinking(){return state==='sinking'},get paused(){return report.open},get state(){return state},face,pause}
 }

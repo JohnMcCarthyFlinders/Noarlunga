@@ -6,7 +6,9 @@ The simulation uses metres, Y up, positive X north and negative Z west. Use WASD
 
 To modify the simulation run `npm install` then `npm run build` after editing the source modules. HTML, the provided shield, the supplied splash screen, eleven fallback renders and the Three.js licence are in dist. See dist/notes.html for the historical and environmental sources and modelling limitations. The shield artwork is user supplied. No licence to reuse university branding is implied.
 
-## Five photos. One battery.
+## Nine photos. Five subjects. One battery.
+
+For the historic anchor, capture five overlapping views from 3–7 m. Move at least 15 degrees around the anchor from every prior camera position. Use A or D to strafe and click the anchor row to reframe. The award unlocks a rotatable copy of the game model to simulate photogrammetry. The game does not reconstruct geometry from the photographs.
 
 Photograph dive leader Hiro Yoshida hovering in the Buddha pose just north of the outer stairs. Centre his torso and keep his head and folded legs visible. A shot of the students alone does not qualify.
 

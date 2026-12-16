@@ -53,7 +53,7 @@ batch(new T.BoxGeometry(),520,i=>{let x=R()*960-480,z=R()*85+333;return [x,bed(x
 batch(rock,450,i=>{let x=105+R()*430,z=266+R()*53-23*sin(x*.014);return [x,bed(x,z),z,9,5+R()*7,9,0xb7875c,0,R()*6]})
 // Encrusted stockless silhouette of the relocated historic anchor
 function anchor(x,z,s){
- const root=new T.Group();root.position.set(x,bed(x,z)+(s===1?.86:.125),z);root.scale.setScalar(s);if(s===1){root.rotation.order="ZXY";root.rotation.z=Math.PI/9;root.rotation.x=1.38;}scene.add(root)
+ const root=new T.Group();if(s===1)root.name='Survey anchor';root.position.set(x,bed(x,z)+(s===1?.86:.125),z);root.scale.setScalar(s);if(s===1){root.rotation.order="ZXY";root.rotation.z=Math.PI/9;root.rotation.x=1.38;}scene.add(root)
  const rust=new T.MeshStandardMaterial({color:0xab5829,roughness:.98})
  function add(g,x,y,z){let o=new T.Mesh(g,rust);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o}
  add(new T.CylinderGeometry(.095,.14,2.95,14),0,0,0).rotation.z=-Math.PI/2
