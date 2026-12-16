@@ -57,7 +57,8 @@ export function pier(T,scene,L) {
     }
   }
   const length=L+30, bays=Math.round(length/6), span=(length-.5)/bays
-  const stairs=[[0,-1],[L/2,-1],[L+14,1]]
+  // North-side openings measured approximately by counting bays on aerial photographs.
+  const stairs=[[4,1],[164,1],[L+15,1]]
   for(let j=0;j<Math.ceil(length*5);j++)part('boards',board(),0,3.44,j*.2+.1,3.8,.12,.193)
   for(let j=0;j<=bays;j++){
     let z=.25+j*span
@@ -70,7 +71,7 @@ export function pier(T,scene,L) {
       if(j<bays && j%4===1)beam('wood',dark,[sign*1.55,.4,z],[sign*1.55,2.8,z+span],.16,.15)
     }
     if(j<bays)for(let x of [-1.7,-1.43,0,1.43,1.7])part('wood',oak,x,3.19,z+span/2,.2,.38,span)
-    if(j%5===1){
+    if(j%6===3){
       const x=1.85
       part('steel',grey,x,6.32,z,.116,6.2,.116)
       part('steel',grey,x,3.91,z,.186,1.26,.186)
@@ -97,37 +98,77 @@ export function pier(T,scene,L) {
     }
   }
   for(let x of [-1.84,0,1.84])rail([x,3.5,0],[x,4.56,0],.075)
-  for(let y of [3.85,4.19,4.56])rail([-4.2,y,0],[1.84,y,0])
+  for(let y of [3.85,4.19,4.56])rail([-1.84,y,0],[1.84,y,0])
   part('wood',oak,0,3.59,0,3.8,.18,.13)
-  for(const [z,s] of stairs){
-    const x=s*3.05, steel=z===0, mat=steel?'metal':'boards'
-    const floor=(off,y,len)=>{
-      for(let j=0;j<len*5;j++)part(mat,steel?grey:board(),x,y-.055,z+off+.1+.2*j,2.35,.11,.193)
-      for(let a of [-.94,.94])part('wood',dark,x+a,y-.21,z+off+len*.5,.19,.2,len)
+  // Outer stair runs landward. The middle landing is approached from the opposite end.
+  for(const [z] of stairs){
+    const sea=z===4, beach=z>L, dir=sea?1:-1, x=sea?3.02:2.94
+    const Z=u=>z+(dir===1?0:2)+dir*u
+    const width=2*(x-1.9), grating=0xd5a13c
+    const mkRail=(a,b,d=.05)=>rail([a[0],a[1],Z(a[2])],[b[0],b[1],Z(b[2])],d)
+    // Amber mesh grating over framed landings and treads, visible gaps and contrasting nosings
+    function tread(u,y,len){
+      if(!sea){part('boards',board(),x,y-.046,Z(u+len/2),width,.09,len-.006);return}
+      const n=Math.round(len/.065)
+      for(let i=0;i<n;i++)part('metal',grating,x,y-.025,Z(u+(i+.5)*len/n),width,.05,len/n*.64)
+      for(let i=0;i<=26;i++)part('metal',0xc18d2f,x+width*(i/26-.5),y-.03,Z(u+len*.5),.024,.05,len)
+      part('metal',0x493826,x,y-.016,Z(u+len-.024),width,.038,.044)
     }
-    floor(0,3.5,2); floor(7,.5,2)
-    for(let a of [-.94,.94]){
-      for(let j of [.23,1.8,7.2,8.8])support(x+a,z+j,j<2?3.25:.26,.29)
-    }
-    if(z>0)rail([s*1.84,4.56,z],[s*4.2,4.56,z])
-    rail([s*4.2,4.56,z],[s*4.2,4.56,z+2])
-    rail([s*4.2,3.5,z],[s*4.2,4.56,z])
-    for(let [off,base,n] of [[2,3.5,16],[9,.5,8]]){
-      const dz=5/16,dy=3/16
-      for(let j=0;j<n;j++){
-        let y=base-(j+1)*dy,zz=z+off+(j+.5)*dz
-        part(mat,steel?grey:board(),x,y-.04,zz,2.25,.08,dz)
-        if(steel)part('metal',0xebbc39,x,y+.002,zz+.127,2.25,.01,.05)
-      }
-      for(let a of [-1.07,1.07]){
-        const p=x+a,b=z+off
-        beam(steel?'metal':'wood',steel?grey:oak,[p,base-.19,b],[p,base-.19-n*dy,b+dz*n],.115,.24)
-        for(let h of [.53,1.04]){
-          rail([p,base+h,b],[p,base+h-n*dy,b+dz*n])
-          if(off===9)rail([p,base+h,b-2],[p,base+h,b])
+    function platform(u,y,len,outer=true,inner=true){
+      let n=Math.ceil(len/.25)
+      for(let j=0;j<n;j++)tread(u+j*len/n,y,len/n)
+      for(let a of [-1,1]){
+        let X=x+a*(width/2-.14)
+        part(sea?'metal':'wood',sea?grey:dark,X,y-.184,Z(u+len/2),.17,.19,len)
+        if(a===1||u>0){
+          for(let f of [u+.16,u+len-.16]){
+            if(y>.54)support(X,Z(f),y-.24,.245)
+            else part('steel',0x3f4849,X,(y-8)/2,Z(f),.21,y+7.8,.21)
+          }
         }
-        for(let j=0;j<=n;j+=4)rail([p,base-j*dy-.15,b+j*dz],[p,base-j*dy+1.04,b+j*dz])
+        if(a===1?outer:inner)guard(a,u,u+len,y,y)
       }
+      for(let f of [u+.16,u+len-.16])part(sea?'metal':'wood',sea?grey:oak,x,y-.29,Z(f),width+.12,.14,.16)
+    }
+    function guard(a,u,v,y,endY){
+      let X=x+a*(width/2-.04),n=Math.ceil((v-u)/1.4)
+      for(let j=0;j<=n;j++){
+        let h=y+(endY-y)*j/n,t=u+(v-u)*j/n
+        part('metal',silver,X,h+.44,Z(t),.065,1.22,.065)
+      }
+      for(let h of [.43,.75,1.04])mkRail([X,y+h,u],[X,endY+h,v],h>1?.065:.037)
+    }
+    function flight(u,y,n,dy,dz=.298){
+      for(let j=0;j<n;j++)tread(u+j*dz,y-(j+1)*dy,dz)
+      for(let a of [-1,1]){
+        let X=x+a*(width/2-.04)
+        beam(sea?'metal':'wood',sea?grey:oak,[X,y-.16,Z(u)],[X,y-.16-dy*n,Z(u+n*dz)],.1,.22)
+        guard(a,u,u+dz*n,y,y-dy*n)
+      }
+    }
+    platform(0,3.5,2,true,false)
+    for(let y of [3.87,4.21,4.54])mkRail([1.84,y,0],[x*2-1.94,y,0])
+    if(sea){
+      flight(2,3.5,13,2.32/13,.3)
+      platform(5.9,1.18,2)
+      flight(7.9,1.18,5,.18,.3)
+      platform(9.4,.28,1.8)
+      flight(11.2,.28,4,.175,.3)
+      platform(12.4,-.42,1.62,false,false)
+      for(let a of [-1,1])part('steel',0x40454a,x+a*.97,-3.25,Z(12.6),.19,9.5,.19)
+    }else if(beach){
+      flight(2,3.5,7,.155)
+      platform(4.086,2.415,1.45)
+      flight(5.536,2.415,14,.159)
+    }else{
+      flight(2,3.5,15,.183)
+      platform(6.47,.755,2.75,false,true)
+      for(let a of [-.36,.36]){
+        mkRail([x+a,-.93,9.29],[x+a,1.65,9.29],.065)
+        mkRail([x+a,1.65,9.29],[x+a,1.65,8.75],.065)
+        mkRail([x+a,1.65,8.75],[x+a,.74,8.75],.065)
+      }
+      for(let i=0;i<6;i++)mkRail([x-.36,.7-i*.30,9.29],[x+.36,.7-i*.30,9.29],.062)
     }
   }
   for(const [key,list] of Object.entries(batches)){

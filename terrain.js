@@ -1,10 +1,12 @@
 import * as T from 'three'
 const {sin,cos,abs,min,max}=Math, S=T.MathUtils.smoothstep
 export function bed(x,z){
- const beach=z-270-2*sin(.06*x),r=z+4+sin(.31*x)*.72+sin(.83*x)*.34
+ const beach=z-270-2*sin(.06*x),r=z+4+4.8*(1-S(abs(x+130),1.9,5.1))+sin(.31*x)*.72+sin(.83*x)*.34
  const height=beach>0?1+min(beach*.105,4)+S(beach,37,81)*(12+sin(x*.08)*3)+S(beach,90,300)*16: max(-6.5,beach/45)+min(1,max(-10,(z+34)*.24))
  const rock=S(-r,0,5)*(1-S(-r,27,37))*(1-S(x,124,136))*(S(x,-302,-288)+1-S(x,-342,-322))
- return height-1+rock*(6.38+.21*sin(x*2.1)*cos(z*2.54)+.13*sin(z*.71+x))+.09*sin(x*.65)*sin(z*.41)+.07*sin(.41*z+.2*x)
+ const y=height-1+rock*(6.38+.21*sin(x*2.1)*cos(z*2.54)+.13*sin(z*.71+x))+.09*sin(x*.65)*sin(z*.41)+.07*sin(.41*z+.2*x)
+ const shelf=Math.hypot((x+130)/3.45,(z+5)/2.45)
+ return y+(.52+.015*sin(x*6))*(1-S(shelf,.83,1.08))
 }
 export function terrain(scene,sea){
 let seed=12345;const R=()=> (seed=seed*16807%2147483647)/2147483647
@@ -13,7 +15,7 @@ function grid(x0,x1,z0,z1,n,m){
  let g=new T.PlaneGeometry(x1-x0,z1-z0,n,m);g.rotateX(-Math.PI/2);g.translate((x1+x0)/2,0,(z1+z0)/2)
  const p=g.attributes.position,c=[]
  for(let i=0;i<p.count;i++){let x=p.getX(i),z=p.getZ(i),y=bed(x,z)
- p.setY(i,y);let col=new T.Color(y>5?0x878952:y>3.6?0xc0a178:z< -4&&y> -5?0x685541:0xf1d9ab).multiplyScalar(.87+.16*R()+.07*sin(x*.63+cos(.3*z)))
+ p.setY(i,y);let col=new T.Color(y>5?0x878952:y>3.6?0xc0a178:(z< -4&&y> -5)||Math.hypot((x+130)/3.5,(z+5)/2.45)<1.06?0x685541:0xf1d9ab).multiplyScalar(.87+.16*R()+.07*sin(x*.63+cos(.3*z)))
  c.push(...col.toArray())}
  g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals()
  let o=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true}));o.receiveShadow=true;scene.add(o)
@@ -33,7 +35,7 @@ batch(rock,6800,i=>{
  let x=-490+R()*640,z=-39+R()*36.8,w=.32+R()*1.35
  if(i<2200){x=R()*420-285;z=-6+R()**3*29;w=.13+R()*.52}
  if(i<900){x=R()*32-16;z=R()*220;w*=.52}
- if(abs(x+130)<2&&abs(z+1)<1.1)w*=.09
+ if(abs(x+130)<3.6&&abs(z+5)<2.5)w*=.09
  return [x,bed(x,z)-w*.29,z,w,w*.56,w*.65,[0x785638,0x857558,0x504839,0x997956][i%4],.25*R(),R()*6,R()*.4]})
 // Clumps of curved kelp blades
 let blade=new T.PlaneGeometry(.14,1,1,6);blade.translate(0,.5,0)
@@ -44,14 +46,14 @@ let bx,bz
 batch(blade,16800,i=>{
  if(i%8===0){bx=R()*420-280;bz=-7+R()**3*20;if(i<4800){bx=R()*20-10;bz=R()*215}}
  let y=bed(bx,bz),h=y>-.4?.01:R()*.62+.16
- if(abs(bx+130)<2.5&&abs(bz+1)<1.2)h*=.15
+ if(abs(bx+130)<3.35&&abs(bz+5)<2.4)h*=.15
  return [bx,y-.09,bz,h,h,h,[0x726118,0x57612b,0x936526,0x4d5420][i%4],R()*.45,i*2.4,R()-.5]})
 batch(rock,1450,i=>{let x=R()*1000-500,z=R()*98+314,w=1+R()*5;return [x,bed(x,z),z,w,w*.95,w,0x4a623c,0,R()*6]})
 batch(new T.BoxGeometry(),520,i=>{let x=R()*960-480,z=R()*85+333;return [x,bed(x,z),z,7+R()*8,6+R()*9,9,[0xf1eddf,0xbda284,0xe6d9cb][i%3],0,.13*R()]})
 batch(rock,450,i=>{let x=105+R()*430,z=266+R()*53-23*sin(x*.014);return [x,bed(x,z),z,9,5+R()*7,9,0xb7875c,0,R()*6]})
 // Encrusted stockless silhouette of the relocated historic anchor
 function anchor(x,z,s){
- const root=new T.Group();root.position.set(x,bed(x,z)+.125,z);root.scale.setScalar(s);scene.add(root)
+ const root=new T.Group();root.position.set(x,bed(x,z)+(s===1?.86:.125),z);root.scale.setScalar(s);if(s===1){root.rotation.order="ZXY";root.rotation.z=Math.PI/9;root.rotation.x=1.38;}scene.add(root)
  const rust=new T.MeshStandardMaterial({color:0xab5829,roughness:.98})
  function add(g,x,y,z){let o=new T.Mesh(g,rust);o.position.set(x,y,z);root.add(o);o.castShadow=true;return o}
  add(new T.CylinderGeometry(.095,.14,2.95,14),0,0,0).rotation.z=-Math.PI/2
@@ -63,7 +65,19 @@ function anchor(x,z,s){
  for(let i=0;i<145;i++){let q=i<80?curve.getPoint(R()):V(R()*2.9-1.45,0,0)
  add(rock,q.x,q.y+R()*.2-.1,q.z+R()*.2-.1).scale.setScalar(.022+R()*.052)}
 }
-anchor(-130,-1,1);anchor(-185,36,.65)
+anchor(-130,-5,1);
+ // Low rock outcrop in the recess, supporting the exposed shank
+ for(let i=0;i<13;i++){
+ const x=-131.5+i*.238, z=-5+.09*sin(i)
+ let stone=new T.Mesh(rock,new T.MeshStandardMaterial({color:[0x796957,0x78664b,0x8b785d][i%3]}))
+ stone.position.set(x,-5.66,z);stone.scale.set(.48,.32+i*.078,.48+R()*.22)
+ stone.receiveShadow=true;stone.castShadow=true;scene.add(stone)
+ }
+ // Weathered fallen crossbeams near the last few pile bents
+ batch(new T.BoxGeometry(),26,i=>{
+ let x=R()*8-4,z=R()*29-1.5,w=1.1+R()*4.1,h=.135+R()*.19
+ return [x,bed(x,z)+h*.28,z,w,h,h*1.32,[0x504233,0x575041,0x625238,0x39392a][i%4],R()*.46,(R()-.5)*(i%5?1.05:2.6),(R()-.5)*.075]})
+ anchor(-185,36,.65)
 for(let i=0;i<105;i++){let z=-31+i*.33,o=new T.Mesh(new T.TorusGeometry(.16,.034,5,14),new T.MeshStandardMaterial({color:0x683e25}));o.position.set(45,bed(45,z)+.12,z);o.scale.y=1.6;o.rotation.set(Math.PI/2,i%2*1.4,0,'YXZ');scene.add(o)}
 }
 export function subLight(scene,sea){

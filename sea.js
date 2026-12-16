@@ -32,6 +32,68 @@ void main(){
  #include <colorspace_fragment>
 }`}))
 sky.renderOrder=-10;scene.add(sky)
+// Light curtains parallel to the refracted solar direction. Each strip samples
+// one surface cross-section and is independently hidden by scenery and fish.
+const shafts=new T.Group()
+scene.add(shafts)
+const samples=new T.InstancedBufferGeometry();T.BufferGeometry.prototype.copy.call(samples,new T.PlaneGeometry(1,1))
+const grid=[]
+for(let i=0;i<9;i++)for(let j=0;j<3;j++){
+ const a=j*Math.PI/3
+ grid.push(Math.cos(a),Math.sin(a),i-4,j)
+}
+samples.setAttribute('band',new T.InstancedBufferAttribute(new Float32Array(grid),4))
+samples.instanceCount=grid.length/4
+const rays=new T.Mesh(samples,new T.ShaderMaterial({
+ uniforms:shared,side:T.DoubleSide,transparent:true,forceSinglePass:true,
+ depthWrite:false,blending:T.AdditiveBlending,
+ vertexShader:`
+ attribute vec4 band;
+ uniform vec3 sun;
+ varying vec3 pos;
+ varying vec2 uvBeam;
+ varying vec2 axis;
+ void main(){
+   vec3 light=refract(-sun,vec3(0.,1.,0.),.75);
+   vec2 slope=light.xz/light.y;
+   vec2 base=cameraPosition.xz-cameraPosition.y*slope;
+   axis=band.xy;
+   vec2 tangent=vec2(-axis.y,axis.x);
+   float offset=(floor(dot(base,axis)/4.2)+band.z)*4.2;
+   float across=dot(base,tangent)+position.x*46.;
+   vec2 source=axis*offset+tangent*across;
+   float y=(position.y-.5)*17.;
+   pos=vec3(source.x,y,source.y);
+   pos.xz+=slope*y;
+   uvBeam=vec2(across,offset+band.w*21.);
+   gl_Position=projectionMatrix*viewMatrix*vec4(pos,1.);
+ }
+ `,
+ fragmentShader:`
+ uniform sampler2D rip; uniform float time; uniform vec3 sun;
+ varying vec3 pos; varying vec2 uvBeam; varying vec2 axis;
+ void main(){
+   if(cameraPosition.y>=0.)discard;
+   vec3 ray=pos-cameraPosition;
+   float dist=length(ray);
+   vec3 dir=ray/max(.001,dist);
+   vec3 light=-refract(-sun,vec3(0.,1.,0.),.75);
+   vec2 projected=pos.xz+(3.5-pos.y)*light.xz/light.y;
+   float pier=1.-.9*(1.-smoothstep(1.8,2.4,abs(projected.x)))*step(0.,projected.y)*step(projected.y,270.);
+   vec2 q=uvBeam*vec2(.031,.051);
+   float c=texture2D(rip,q+time*vec2(.003,.004)).b;
+   float b=texture2D(rip,q*2.17-time*vec2(.008,.004)).b;
+   float a=texture2D(rip,q*5.+time*.006).b;
+   float pattern=smoothstep(.46,.84,c*.62+b*.38)*(.18+b*b+.28*a);
+   float face=abs(dot(dir.xz-dir.y*light.xz/light.y,axis));
+   float attenuation=exp(pos.y*.22-dist*.069)*smoothstep(0.,1.5,dist)*(1.-smoothstep(11.,17.,dist));
+   float phase=.65+1.6*pow(max(0.,dot(dir,light)),3.);
+   float opacity=.145*smoothstep(.02,1.,-pos.y)*attenuation*pattern*pier*phase*smoothstep(.02,.38,face);
+   gl_FragColor=vec4(vec3(.48,.96,1.),opacity);
+   #include <colorspace_fragment>
+ }`
+}))
+rays.renderOrder=3;rays.frustumCulled=false;shafts.add(rays)
 const geo=new T.PlaneGeometry(2,2,250,250),pos=geo.attributes.position
 for(let i=0;i<pos.count;i++){
  const f=x=>x*(30+1800*Math.pow(x,8))
@@ -59,10 +121,28 @@ void main(){
  vec3 N=normalize(vec3(-d.x,1.,-d.y));float f=abs(dot(e,N));vec3 R=reflect(-e,N);
  vec3 c;float alpha=1.;
  if(cameraPosition.y<0.){
- float windowLight=smoothstep(.63,.68,f);
- c=mix(vec3(.013,.22,.24)*(1.+a.x),vec3(.46,.86,.9),windowLight);
- c+=vec3(1.,.97,.83)*pow(max(0.,dot(-e+vec3(d.x,0.,d.y)*.35,sun)),80.);
- c=mix(c,vec3(.00243,.17144,.2462),smoothstep(2.,18.,dist));
+ // Snell's window. At grazing angles the ripples reflect the seabed.
+ vec3 air=refract(-e,-N,1.333);
+ float windowLight=smoothstep(.661,.684,f);
+ vec2 shift=d*.085*(1.+.45/max(.5,dist));
+ vec3 seafloor=texture2D(mirrorSampler,clamp(mc.xy/mc.w+shift,.002,.998)).rgb;
+ vec3 water=vec3(.00243,.17144,.2462);
+ vec3 reflected=mix(water,seafloor*vec3(.36,.92,1.09),.76);
+ reflected*=clamp(.83-R.y*.67+a.x*.4,.55,1.55);
+ float h=max(air.y,0.);
+ vec3 above=mix(vec3(.89,1.06,1.2),vec3(.13,.64,1.05),1.-exp(-4.2*h));
+ vec2 cloudUV=air.xz/(h+.018)*.023+time*.00025;
+ above+=.31*smoothstep(.54,.95,texture2D(rip,cloudUV).b);
+ float spec=clamp(dot(air,sun),0.,1.);
+ float glare=dot(-e,-refract(-sun,vec3(0.,1.,0.),.75));
+ above+=vec3(1.,.96,.82)*(.8*pow(spec,18.)+2.*pow(spec,110.)+6.*pow(spec,1200.));
+ vec2 deck=q+air.xz*(3.5-p.y)/max(.01,h);
+ float shadow=(1.-smoothstep(1.87,1.98,abs(deck.x)))*step(0.,deck.y)*step(deck.y,270.);
+ above=mix(above,vec3(.008,.071,.091),shadow);
+ c=mix(reflected,above,windowLight);
+ c+=vec3(.29,.67,.69)*pow(clamp(glare,0.,1.),15.)*(1.-shadow);
+ c=mix(c,water,1.-exp(-dist*.069));
+ c=mix(c,water,smoothstep(6.,24.,dist));
  }else{
  vec2 uv=clamp(mc.xy/mc.w+d*.042*(1.+2./max(1.,dist)),.001,.999);
  vec3 refl=texture2D(mirrorSampler,uv).rgb;
@@ -84,5 +164,5 @@ void main(){
  gl_FragColor=vec4(c,alpha);
  #include <colorspace_fragment>
 }`.replace('smoothstep(-25.,-65.,q.y)','(1.-smoothstep(-65.,-25.,q.y))')
-return {time,tex,update(t,cam){time.value=t;sky.position.copy(cam.position);sky.visible=cam.position.y>=0;w.position.set(cam.position.x,0,cam.position.z)}}
+return {time,tex,update(t,cam){time.value=t;shafts.visible=cam.position.y<0;w.rotation.x=shafts.visible?Math.PI/2:-Math.PI/2;sky.position.copy(cam.position);sky.visible=cam.position.y>=0;w.position.set(cam.position.x,0,cam.position.z)}}
 }

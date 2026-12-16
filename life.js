@@ -102,6 +102,7 @@ export function life(T,scene,L,bed) {
   for(let x=-205;x<125;x+=11)school(x,3+rand()*6,Math.floor(rand()*3),16,3.9)
   school(-129,1,2,9,2.4)
   school(0,4,1,15,3)
+  school(-2,3,0,32,3.1);school(2,11,1,28,3.6);school(-1,17,2,31,4.3);school(-5,1,2,16,2.5)
   school(-5,11,0,20,4)
   for(let i=0;i<L+15;i+=32)school((rand()-.5)*28,i,3,2,8+rand()*14)
   school(-8,6,3,3,13)
