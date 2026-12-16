@@ -8,7 +8,7 @@ import {vehicle} from './drone.js'
 import {life} from './life.js'
 import {bed,terrain,subLight} from './terrain.js'
 const $=id=>document.getElementById(id), {sin,cos,abs,PI,min,max}=Math,clamp=T.MathUtils.clamp
-const places=['Jetty approach','Beach','Dive stairs','Under the jetty','Reef edge','Historic anchor','Reef chain','Dive class','Overhead','Outer steps']
+const places=['Jetty approach','Beach','Dive stairs','Under the jetty','Reef edge','Historic anchor','Reef chain','Hiro Yoshida','Overhead','Outer steps']
 const cv=$('view'),gl=cv.getContext('webgl2',{antialias:true,powerPreference:'high-performance'})
 if(!gl){
  document.querySelector('main').hidden=true
@@ -37,7 +37,7 @@ function start(){
  const dust=new T.BufferGeometry();dust.setAttribute('position',new T.Float32BufferAttribute(Array.from({length:6000},()=>Math.random()*24-12),3))
  const plankton=new T.Points(dust,new T.PointsMaterial({size:.014,color:0xe6fff9,opacity:.46,transparent:true,depthWrite:false}));scene.add(plankton)
  let p=drone.root.position,v=new T.Vector3(),yaw,pitch,auto=null,fp=false,t=0,last=0,keys={},drag=false,wet=false
- const stops=[['Jetty approach',7.4,7.5,61,.205,-.18],['Beach',-9,6,274,-.24,-.23],['Dive stairs',10,5,171,.53,-.31],['Under the jetty',.1,-2.3,27,0,-.12],['Reef edge',7,-2.7,3,.38,-.18],['Historic anchor',-129.1,-3.62,.1,.18,-.27],['Reef chain',44,-3.6,5,-.15,-.22],['Dive class',10,-4,18.5,0,-.11],['Overhead',54,161,134,Math.PI/2,-1.245],['Outer steps',14,6,23,.66,-.36]]
+ const stops=[['Jetty approach',7.4,7.5,61,.205,-.18],['Beach',-9,6,274,-.24,-.23],['Dive stairs',10,5,171,.53,-.31],['Under the jetty',.1,-2.3,27,0,-.12],['Reef edge',7,-2.7,3,.38,-.18],['Historic anchor',-129.1,-3.62,.1,.18,-.27],['Reef chain',44,-3.6,5,-.15,-.22],['Hiro Yoshida',10,-4,18.5,0,-.11],['Overhead',54,161,134,Math.PI/2,-1.245],['Outer steps',14,6,23,.66,-.36]]
  function go(i){const [,x,y,z,a,b]=stops[i];drone.root.rotation.z=0;fp=i>=5&&i<=8;p.set(x,y,z);v.set(0,0,0);yaw=a;pitch=b;auto=null;keys={};$('panel').close()}
  go(0)
  function message(s){let el=$('msg');el.textContent=s;el.style.opacity=1;clearTimeout(message.timer);message.timer=setTimeout(()=>el.style.opacity=0,4000)}

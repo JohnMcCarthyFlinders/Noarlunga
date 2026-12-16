@@ -3,7 +3,7 @@ import {predators} from './predators.js'
 const $=id=>document.getElementById(id),V=(...a)=>new T.Vector3(...a),{sin,cos,min,max,abs,hypot,atan2,PI}=Math,clamp=T.MathUtils.clamp
 const targets=[
  {label:'Jetty from above',point:V(0,3.5,134),approach:V(54,161,134),range:230},
- {label:'Dive class',point:V(10,-4.65,12),approach:V(10,-3.9,18.5),range:12},
+ {label:'Hiro Yoshida',point:V(10,-4.3,11.39),approach:V(10,-3.9,18.5),range:9},
  {label:'Reef chain',point:V(45,-5.6,0),approach:V(45,-3.5,5),range:9},
  {label:'Historic anchor',point:V(-130,-4.88,-5),approach:V(-130,-3.7,.2),range:9}
 ]
@@ -27,7 +27,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message){
  }
  function brief(){
  display('FUMAP   /   Field assignment 01','Four photos. One battery.',
- 'The exhibition opens in four minutes. Someone has illustrated the jetty with a photo of Brighton. Get the overhead shot, dive class, reef chain and historic anchor before the battery dies. Select a subject to face it, fly with WASD, dive with Space and press F when the frame turns green. Dodge sideways with A or D. The gull wants your chips. The shark wants the drone.', 'Launch mission')
+ 'The exhibition opens in four minutes. Someone has illustrated the jetty with a photo of Brighton. Photograph the jetty from above, the reef chain, the historic anchor and dive leader Hiro Yoshida. Centre Hiro in the Buddha pose as he supervises the fin pivots. The students alone won’t count. Select a subject to face it, fly with WASD, dive with Space and press F when the frame turns green. Dodge sideways with A or D. The gull wants your chips. The shark wants the drone.', 'Launch mission')
  }
  function clearAttack(){
  attack=null;wildlife.shark.visible=wildlife.gull.visible=false;$('danger').hidden=true
@@ -55,7 +55,7 @@ export function mission(scene,camera,drone,bed,reset,orient,message){
  state='over';clearAttack();document.querySelector('main').hidden=true
  const n=Object.keys(photos).length
  display(won?'Survey complete  /  4 of 4':'Signal lost  /  '+n+' of 4',won?'Exhibition saved.':'Game over',
- won?'The correct jetty is on the wall. The divers are still holding their fin pivots. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+health+'% health. Click a photograph to save it.':loss+(n?' The recovered photographs are yours to keep.':''),'Try again',true)
+ won?'The correct jetty is on the wall. Hiro hasn’t moved a centimetre. You brought the drone home with '+Math.ceil(battery)+' seconds of battery and '+health+'% health. Click a photograph to save it.':loss+(n?' The recovered photographs are yours to keep.':''),'Try again',true)
  }
  function fail(why){
  loss=why;state='sinking';sinking=0;health=0;shoot=false
@@ -130,9 +130,29 @@ export function mission(scene,camera,drone,bed,reset,orient,message){
  const seconds=Math.ceil(battery)
  $('time').textContent=Math.floor(seconds/60)+'∶'+String(seconds%60).padStart(2,'0')
  }
+ const teacher=scene.getObjectByName('Hiro Yoshida'),diverMeshes=[],ray=new T.Raycaster()
+ scene.traverse(o=>{if(o===teacher||o.name==='Fin pivot student')diverMeshes.push(o)})
+ const tag=$('leader')
+ function trackLeader(){
+ tag.hidden=true
+ const center=targets[1].point
+ center.set(0,.37,0);teacher.localToWorld(center)
+ if(camera.position.y>=0||center.distanceTo(camera.position)>15||state==='sinking'||state==='over')return false
+ const face=teacher.localToWorld(V(0,.75,.12)),spot=face.clone().project(camera)
+ if(spot.z>1||spot.z<0||abs(spot.x)>.94||abs(spot.y)>.95)return false
+ for(const obj of diverMeshes)obj.updateWorldMatrix(true,false)
+ const delta=face.clone().sub(camera.position)
+ ray.far=delta.length()+.3;ray.set(camera.position,delta.normalize())
+ if(ray.intersectObjects(diverMeshes,false)[0]?.object!==teacher)return false
+ const head=teacher.localToWorld(V(0,1.05,0)).project(camera)
+ tag.hidden=false;tag.style.left=(head.x+1)*50+'%';tag.style.top=(1-head.y)*50+'%'
+ const feet=teacher.localToWorld(V(0,-.28,0)).project(camera)
+ return abs(spot.y)<.84&&abs(feet.y)<.9&&abs(feet.x)<.88
+ }
  function aim(map){
- if(state!=='live')return
  camera.updateMatrixWorld()
+ const leaderVisible=trackLeader()
+ if(state!=='live')return
  ready=-1
  targets.forEach(({point,range},i)=>{
  const dist=point.distanceTo(p),loc=point.clone().project(camera)
@@ -141,13 +161,14 @@ export function mission(scene,camera,drone,bed,reset,orient,message){
  if(photos[i])return
  const ok=i===0?p.y>=38&&camera.getWorldDirection(V()).y<-.65:p.y<-.5&&dist>1.25
  let visible=ok&&dist<range&&abs(loc.x)<.56&&abs(loc.y)<.58&&loc.z<1&&loc.z>0
+ if(i===1)visible=visible&&leaderVisible&&abs(loc.x)<.135&&abs(loc.y)<.225
  if(visible&&i)for(let k=1;k<12;k++){const q=camera.position.clone().lerp(point,k/12);if(q.y<bed(q.x,q.z)-.04)visible=false}
  if(visible)ready=i
  const u=(point.z-p.z)*.86,v=(p.x-point.x)*.86,r=max(1,hypot(u,v)/128)
  map.fillStyle=selected===i?'#ffcb41':'#fff';map.beginPath();map.arc(150+u/r,150+v/r,selected===i?8:5,0,2*PI);map.fill()
  })
  const q=targets[selected],d=hypot(p.x-q.approach.x,p.z-q.approach.z)
- const hint=selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':'Select the subject to aim'
+ const hint=selected===0?(p.y<38?'Rise above 38 m with E':'Look down over the pier'):d>5?'Fly towards the yellow dot':p.y>0?'Dive with Space':p.distanceTo(q.point)<1.65?'Back up with S':selected===1?'Centre the hovering leader':'Select the subject to aim'
  $('guide').textContent=ready>=0?targets[ready].label+'   ·   In frame':q.label+'   ·   '+hint
  $('shoot').className='middle'+(ready>=0?' lock':'');$('aim').className=ready>=0?'lock':''
  $('capture').textContent=ready>=0?'Take photo · F':'Photo · F'

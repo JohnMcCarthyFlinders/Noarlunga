@@ -42,3 +42,6 @@ meter::-webkit-meter-even-less-good-value{background:#ff806d}
 #survey.compact #begin{background:#082638ab;color:white;border:1px solid #fff6;width:174px;margin:0}
 @media(max-height:660px){#survey,#stats{top:77px}#map{width:90px;height:90px}#survey button{height:26px}}
 @media(max-width:850px){#guide{top:auto;bottom:155px}#survey,#stats{top:100px;scale:.83}#survey{transform-origin:top left}#stats{transform-origin:top right}#dial{top:25px;width:180px}}
+#leader{position:absolute;transform:translate(-50%,-100%) translateY(-19px);text-align:center;font-weight:bold;background:#042433ce;border:1px solid #ffffff60;border-radius:10px;padding:7px 13px;white-space:nowrap;font-size:14px}
+#leader small{color:#ffda77;font-size:9px;letter-spacing:1.5px;margin-top:3px}
+#leader:after{content:'';position:absolute;left:50%;top:100%;height:17px;border-left:1px solid #ffdc80}

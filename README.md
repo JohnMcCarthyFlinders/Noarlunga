@@ -8,6 +8,8 @@ To modify the simulation run `npm install` then `npm run build` after editing th
 
 ## Four photos. One battery.
 
+Photograph dive leader Hiro Yoshida hovering in the Buddha pose just north of the outer stairs. Centre his torso and keep his head and folded legs visible. A shot of the students alone does not qualify.
+
 Start the four-minute photo mission from the survey panel. Press F or the shutter button when the frame turns green. Click a checklist row to turn towards the subject's approach point, then fly with W. The yellow dot marks the subject. Press Space to dive, then click the row again to aim. For the aerial view, climb above 38 m and look down. The mission opens at 161 m to frame the jetty.
 
 A shark strike ends the mission. Gull strikes and collisions reduce health. Dodge with A or D. At zero health or battery the drone sinks and the picture fades. The debrief offers a local JPEG download for each completed photograph. No photos are sent to a server. Escape pauses the game. Free flight has no timer or hostile wildlife.

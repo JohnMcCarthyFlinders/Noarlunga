@@ -124,7 +124,7 @@ export function divers(T,scene,bed,x,z){
     const geometry=new T.BufferGeometry()
     for(const [name,array] of [['position',pos],['normal',norm],['color',rgb]])geometry.setAttribute(name,new T.Float32BufferAttribute(array,3))
     geometry.setIndex(indices)
-    const body=new T.Mesh(geometry,suit);body.castShadow=body.receiveShadow=true;model.add(body)
+    const body=new T.Mesh(geometry,suit);body.castShadow=body.receiveShadow=true;model.add(body);body.name=teacher?"Hiro Yoshida":"Fin pivot student"
     bodies.push({pivot,model,phase,teacher,base,mouth:mouth.applyMatrix4(origin)})
   }
   diver(0,-.61,.08,0xffb626,0,true)
