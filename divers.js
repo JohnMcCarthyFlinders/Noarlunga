@@ -109,14 +109,44 @@ export function divers(T,scene,bed,x,z){
     egg(neoprene,0,.759,.022,.116,.144,.125)
     egg(0xb77a56,0,.747,.094,.095,.098,.058)
     egg(trim,0,.854,.016,.095,.053,.097)
-    block(rubber,0,.782,.01,.235,.033,.066)
-    for(let s of [-1,1]){
-      egg(rubber,.051*s,.786,.14,.063,.055,.035)
-      egg(trim,.051*s,.786,.156,.058,.051,.024)
-      egg(0x205164,.051*s,.786,.163,.051,.043,.023)
-      egg(0xbceafa,.051*s,.803,.183,.028,.006,.004)
+    // Flexible split strap around the hood and a low-volume silicone nose pocket.
+    const graphite=0x252f37
+    for(const h of [-1,1])hose(rubber,.0075,[-.096,.78,.104],[-.116,.787,.021],[-.085,.79+h*.014,-.065],[0,.79+h*.021,-.098],[.085,.79+h*.014,-.065],[.116,.787,.021],[.096,.78,.104])
+    egg(graphite,0,.766,.15,.022,.033,.027)
+    egg(rubber,0,.748,.162,.025,.013,.018)
+    block(graphite,0,.797,.16,.039,.022,.029)
+    for(const s of [-1,1]){
+      block(rubber,.103*s,.784,.097,.021,.036,.042)
+      block(buckle,.114*s,.784,.10,.004,.016,.022)
+      block(trim,.099*s,.784,.124,.011,.011,.018)
+      // Tear-shaped flat lenses angled back at the temples, surrounded by
+      // three progressively smaller layers of skirt, frame and sealing gasket.
+      const outline=new T.Shape()
+      outline.moveTo(-.037,.017)
+      outline.bezierCurveTo(-.037,.034,-.022,.035,.009,.034)
+      outline.bezierCurveTo(.041,.033,.045,.027,.044,.005)
+      outline.bezierCurveTo(.043,-.017,.029,-.033,-.002,-.038)
+      outline.bezierCurveTo(-.021,-.041,-.025,-.023,-.032,-.008)
+      outline.closePath()
+      const angle=.21*s,rot=new T.Quaternion().setFromAxisAngle(V(0,1,0),angle)
+      const front=V(.047*s,.785,.177)
+      const local=(x,y,z)=>V(s*x,y,z).applyQuaternion(rot).add(front)
+      function rim(col,k,z,d){
+        mesh(new T.ExtrudeGeometry(outline,{depth:d,curveSegments:6,bevelSegments:3,bevelSize:.002,bevelThickness:.002}),col,local(0,0,z),V(k*s,k,1),rot)
+      }
+      rim(rubber,1.19,-.051,.033)
+      rim(teacher?0xc4a254:graphite,1.08,-.019,.009)
+      rim(rubber,.978,-.011,.006)
+      rim(0x735445,.895,-.005,.002)
+      // Recessed eyes, under a clear pane with a cool tint.
+      const eye=local(-.006,.001,.0004)
+      mesh(sphere,0xcdc4ae,eye,V(.016,.005,.003),rot)
+      mesh(sphere,0x282529,local(-.009,.001,.003),V(.005,.005,.002),rot)
+      mesh(sphere,0xc9eaff,local(-.010,.003,.005),V(.001,.001,.001),rot)
+      const glass=new T.Mesh(new T.ShapeGeometry(outline,9),new T.MeshPhongMaterial({color:0x4895a7,transparent:true,opacity:.38,shininess:105,specular:0xffffff,side:T.DoubleSide,depthWrite:false}))
+      glass.matrixAutoUpdate=false;glass.matrix.compose(local(0,0,.007),rot,V(s*.905,.905,1)).premultiply(space);model.add(glass)
+      mesh(sphere,0xb4e0e3,local(.004,.024,.008),V(.021,.0015,.0008),rot)
     }
-    egg(rubber,0,.749,.15,.024,.026,.021)
     egg(rubber,0,.705,.166,.068,.046,.038)
     egg(buckle,0,.705,.185,.043,.042,.028)
     egg(rubber,0,.705,.202,.034,.034,.016)

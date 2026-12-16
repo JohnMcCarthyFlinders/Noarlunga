@@ -71,14 +71,6 @@ export function pier(T,scene,L) {
       if(j<bays && j%4===1)beam('wood',dark,[sign*1.55,.4,z],[sign*1.55,2.8,z+span],.16,.15)
     }
     if(j<bays)for(let x of [-1.7,-1.43,0,1.43,1.7])part('wood',oak,x,3.19,z+span/2,.2,.38,span)
-    if(j%6===3){
-      const x=1.85
-      part('steel',grey,x,6.32,z,.116,6.2,.116)
-      part('steel',grey,x,3.91,z,.186,1.26,.186)
-      rail([x,9.37,z],[x-.68,9.66,z],.09)
-      part('metal',grey,x-.92,9.65,z,.62,.12,.31)
-      part('light',0xfff9e3,x-.92,9.575,z,.53,.09,.26)
-    }
   }
   for(let side of [-1,1]){
     let x=1.84*side,start=0
