@@ -1,1 +1,1 @@
-{"name":"port-noarlunga","private":true,"type":"module","scripts":{"build":"esbuild main.js --bundle --minify --outfile=dist/app.js"},"dependencies":{"three":"0.174.0"},"devDependencies":{"esbuild":"0.28.2"}}
+{"name":"port-noarlunga","private":true,"type":"module","scripts":{"build":"esbuild main.js --bundle --minify --outfile=dist/app.js && node root.cjs"},"dependencies":{"three":"0.174.0"},"devDependencies":{"esbuild":"0.28.2"}}

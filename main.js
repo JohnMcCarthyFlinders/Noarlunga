@@ -1,3 +1,4 @@
+import {boundary} from './bounds.js'
 import {bungaree} from './bungaree.js'
 import {people} from './people.js'
 import {cuttle} from './cuttle.js'
@@ -112,6 +113,7 @@ function start(){
  map.save();map.translate(150,150);map.rotate(hdg*PI/180);map.fillStyle='#ffda62';map.strokeStyle='#103445';map.lineWidth=3;map.beginPath();map.moveTo(0,-21);map.lineTo(14,15);map.lineTo(0,9);map.lineTo(-14,15);map.closePath();map.fill();map.stroke();map.restore()
  map.font='bold 23px Arial';map.fillStyle='white';map.fillText('N',141,35)
  }
+ const confine=boundary(scene,$('limit'))
  function frame(ms){
  let real=last?min(.5,(ms-last)/1000):0,dt=min(.085,real);last=ms
  if(game.paused||panel.open||document.hidden){keys={};requestAnimationFrame(frame);return}
@@ -127,10 +129,10 @@ function start(){
  if(abs(p.x)<5.5&&p.z>-1&&p.z<280&&((auto==='down'&&p.y>2)||(auto==='up'&&p.y<3.7))){
  target.x=p.x<0?-4:4;target.y=0
  }else{target.y=clamp((dest-p.y)*2.7,-max(4.6,p.y*1.36),4.6);if(abs(dest-p.y)<.12){p.y=dest;auto=null;v.y=0}}}
- v.lerp(target,1-Math.exp(-dt*6));let prev=p.clone();p.addScaledVector(v,dt);p.x=clamp(p.x,-350,200);p.z=clamp(p.z,-95,298)
+ v.lerp(target,1-Math.exp(-dt*6));let prev=p.clone();p.addScaledVector(v,dt);confine(p,v)
  let floor=bed(p.x,p.z)+.52
  if(p.y<floor&&v.y< -1.4&&!auto)game.damage(15,'The seabed won the argument with your pressure housing.')
- if(!game.sinking)p.y=clamp(p.y,floor,185)
+ if(!game.sinking)p.y=max(floor,p.y)
  const stair=p.x>1.9&&p.x<5.25&&((p.z>3&&p.z<19)||(p.z>155&&p.z<167)||(p.z>276&&p.z<288))
  if(stair&&!auto&&p.y> -1.7&&p.y<5&&!game.sinking){if(!auto)game.damage(15,'The railings are in excellent condition. The drone is not.');p.copy(prev)}
  if(!game.sinking&&p.z>=-1&&abs(p.x)<2.75&&p.y<4.99&&p.y>2.12){if(!auto)game.damage(20,"The deck has claimed another research instrument.");if(prev.y>=4.99)p.y=5;else if(prev.y<=2.12)p.y=2.12;else p.copy(prev)}

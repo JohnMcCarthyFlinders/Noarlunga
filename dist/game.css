@@ -70,3 +70,13 @@ meter::-webkit-meter-even-less-good-value{background:#ff806d}
 #report:has(#award:not([hidden])) .row{position:sticky;bottom:0}
 #report:has(#album a:nth-child(6)) #album{grid-template-columns:repeat(3,1fr)}
 #report:has(#album a:nth-child(6)) #album a:last-child{grid-column:auto;width:100%}
+#limit{bottom:22%;padding:9px 18px;color:#adfff3;font-weight:bold;white-space:nowrap}
+#splash.phone{grid-template-rows:auto auto;align-content:center;gap:28px;overflow:auto;background:radial-gradient(ellipse at top,#064b60,#031721 72%)}
+#splash.phone div{width:100%}
+.phone img{clip-path:inset(0 0 14%);margin-bottom:-7.88%}
+.phone section{text-align:center;padding:0 24px 12px;max-width:410px}
+.phone small{color:#ffda72;font-size:10px}
+.phone h1{font-size:30px;margin:12px 0}
+.phone p{font-size:16px;line-height:1.5;margin:0 auto 20px;color:#d5e9ed}
+.phone button{margin:auto;background:#ffd361;color:#082638;padding:0 24px}
+@media(orientation:landscape){#splash.phone{grid-template-columns:52% 48%;grid-template-rows:auto;gap:0}.phone h1{font-size:24px}.phone p{font-size:14px}}

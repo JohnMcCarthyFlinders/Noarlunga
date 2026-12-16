@@ -1,6 +1,6 @@
 # DroneQuest Noarlunga
 
-Open dist/index.html on a desktop with WebGL 2. All assets are local. For a web server use `python -m http.server 8000 --directory dist` and visit http://localhost:8000/. Deploy the contents of dist to any static host. On GitHub Pages with the repository root as the publishing folder, the root index redirects to dist.
+Open dist/index.html on a desktop with WebGL 2. All assets are local. For a web server use `python -m http.server 8000 --directory dist` and visit http://localhost:8000/. Deploy the contents of dist to any static host. On GitHub Pages with the repository root as the publishing folder, the root index loads the game from dist while preserving the project URL. Phones show a desktop prompt. The mesh appears within 8 m of the survey perimeter or 185 m ceiling.
 
 The simulation uses metres, Y up, positive X north and negative Z west. Use WASD to move, Q/E for down/up, Shift for speed, drag or arrows to look around, Space for dive/surface, C for first person, H to hide instruments, R for reset. Locations offers preset views. The question mark opens controls and field notes. Sound is optional.
 

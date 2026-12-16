@@ -1,1 +1,40 @@
-<!doctype html><meta charset="utf-8"><title>Port Noarlunga</title><meta http-equiv="refresh" content="0;url=dist/index.html"><a href="dist/index.html">Explore Port Noarlunga</a>
+<!DOCTYPE html><html lang="en"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base href="./dist/"><title>DroneQuest Noarlunga · Flinders University</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b4455;color:white;font:14px Arial,sans-serif;overflow:hidden;user-select:none}canvas{display:block}#view{width:100vw;height:100dvh;cursor:grab;touch-action:none}#view:active{cursor:grabbing}main{position:fixed;inset:0;pointer-events:none;background:linear-gradient(#03233950,transparent 19%,transparent 70%,#021c2c70);text-shadow:0 1px 5px #00283d55}header,footer,.row,button{display:flex;align-items:center;gap:12px}header,footer{position:absolute;left:3%;right:3%;justify-content:space-between}header{top:28px}footer{bottom:28px;align-items:end}svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}h1{margin:0;font-size:24px;letter-spacing:-.8px}small{font:600 10px Arial;letter-spacing:2px;display:block;text-transform:uppercase;margin-top:5px}button,.glass{background:#082638a6;backdrop-filter:blur(16px);border:1px solid #ffffff47;color:white;border-radius:50px}button{cursor:pointer;pointer-events:auto;justify-content:center;height:44px;min-width:44px;font:600 14px Arial}button:hover{background:#194c61}button:active{scale:.96}.middle{position:absolute;left:50%;transform:translateX(-50%)}#map{border-radius:50%;border:2px solid #ffffffbd;box-shadow:0 3px 22px #06263844;width:148px;height:148px}#dial{top:22px;width:300px;height:64px}#sites{padding:0 20px}#toggle{background:#ffd361;color:#112d36;border:none;padding:0 22px;height:48px}#toggle:hover{background:#ffe095}#read{margin-bottom:16px;text-align:right}#num{font:500 32px Arial;font-variant-numeric:tabular-nums;letter-spacing:-1px}#msg{bottom:98px;white-space:nowrap;padding:11px 19px;font-size:13px;transition:opacity .5s}kbd{font:600 12px monospace;border:1px solid #ffffff6b;border-radius:5px;padding:2px 6px}dialog{background:#082638f5;color:white;max-width:min(410px,92vw);width:100%;padding:26px;border-radius:22px;border:1px solid #ffffff38;box-shadow:0 20px 90px #001b2880;line-height:1.55}dialog::backdrop{background:#001e303d}dialog button{width:100%;justify-content:space-between;padding:0 16px;margin-top:8px}dialog .close{float:right;width:36px;height:36px;min-width:36px;justify-content:center;margin:0;font-size:20px}h2{margin:0 0 20px}p{color:#c2d9dc}#error{position:fixed;top:42%;text-align:center;left:12%;right:12%;font-size:18px}#error:empty{display:none}a{color:#ffda72}
+@media(max-width:780px){#dial{top:85px}#map{width:98px;height:98px}#msg{display:none}header .row{gap:5px}h1{font-size:18px}small{font-size:8px}#sites{bottom:115px}}
+</style><link rel="stylesheet" href="game.css">
+<div id="splash"><div><img src="splash.webp" alt="DroneQuest Noarlunga · Flinders University Maritime Archaeology · Loading" fetchpriority="high"></div></div>
+<canvas id="view"></canvas><main>
+<header><div class="row"><svg style="width:42px;height:42px" viewBox="0 0 40 40"><path d="M10 19a10 10 0 0 1 20 0M3 23q4-4 9 0t9 0 9 0 8 0M3 29q4-4 9 0t9 0 9 0 8 0M20 2v3M7 7l2 2m24-2-2 2"/></svg><div><h1>Port Noarlunga</h1><small>South Australia</small></div></div>
+<div class="row"><button id="audio" title="Toggle sound" aria-label="Toggle sound"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3Z"/><path id="sound" d="m16 10 5 5m-5 0 5-5"/></svg></button><button id="full" title="Fullscreen" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button><button id="help" title="Controls" aria-label="Controls" style="font-size:19px">?</button></div></header>
+<canvas class="middle" id="dial" width="600" height="128"></canvas>
+<aside id="survey"><small>Photo mission <b id="count">0 / 5</b></small><div id="targets"></div><button id="begin">Start mission</button></aside>
+<div id="stats" hidden><small>Battery <b id="time"></b></small><meter id="power" min="0" max="100" low="40" high="65" optimum="100"></meter><small>Health <b id="hp"></b></small><meter id="health" min="0" max="100" low="40" high="65" optimum="100"></meter></div>
+<div id="guide" class="middle glass" hidden></div><div id="batteryAlert" role="alert" hidden>Low battery</div><div id="traffic" class="middle" hidden>SHARK PATROL　·　Dodge with A or D</div><div id="danger" class="middle glass" hidden></div><div id="leader" hidden>Hiro Yoshida<small>Dive leader</small></div><div id="aim" hidden></div>
+<footer><button id="shoot" class="middle" hidden><svg viewBox="0 0 24 24"><path d="M2 7h5l2-3h6l2 3h5v14H2Z"/><circle cx="12" cy="14" r="4"/></svg><span id="capture">Photo · F</span></button><canvas id="map" width="300" height="300"></canvas>
+<button class="middle" id="sites"><svg viewBox="0 0 24 24"><path d="M12 22S4 14 4 9a8 8 0 1 1 16 0c0 5-8 13-8 13Z"/><circle cx="12" cy="9" r="2.7"/></svg>Locations<svg viewBox="0 0 24 24"><path d="m7 14 5-5 5 5"/></svg></button>
+<div><div id="read"><small id="mode">Flight · Altitude</small><span id="num">7.5</span> m</div><button id="toggle"><svg viewBox="0 0 24 24"><path d="M12 3v11m-5-5 5 5 5-5M2 19q3-3 6 0t6 0 7 0"/></svg><span id="action">Dive</span></button></div></footer>
+<div id="limit" class="middle glass" hidden></div><div id="msg" class="middle glass"><kbd>W A S D</kbd> &nbsp;Move　 <kbd>Q</kbd> <kbd>E</kbd> &nbsp;Down / up　 Drag to look</div></main>
+<dialog id="panel"><button class="close" aria-label="Close" onclick="this.parentNode.close()">×</button><section></section></dialog>
+<div id="flash"></div><div id="black"></div><dialog id="report"><small id="status"></small><h2 id="title"></h2><p id="story"></p><div id="award" hidden><strong>✦　Photogrammetry award</strong><canvas id="model" tabindex="0" aria-label="3D historic anchor. Drag or use arrow keys to rotate."></canvas>Drag or use arrow keys to rotate · Simulated reconstruction</div><div id="album"></div><div class="row"><button id="launch" class="primary">Launch</button><button id="free">Free flight</button></div></dialog><div id="error">Preparing the reef…</div>
+<script>window.addEventListener('error',e=>{if(e.message||e.target.tagName==='SCRIPT'){document.getElementById('splash').hidden=true;document.getElementById('error').textContent='Unable to start the 3D scene. Reload with graphics acceleration enabled.'}},true)</script>
+<script>
+const phone = navigator.userAgentData?.mobile || /iPhone|iPod|Android.*Mobile|Windows Phone/i.test(navigator.userAgent) ||
+ (matchMedia('(pointer:coarse)').matches && Math.min(screen.width,screen.height)<=600)
+if(phone){
+ const splash=document.getElementById('splash')
+ splash.querySelector('img').alt='DroneQuest Noarlunga · Flinders University Maritime Archaeology'
+ splash.className='phone'
+ document.body.replaceChildren(splash)
+ splash.insertAdjacentHTML('beforeend','<section><small>DroneQuest · Noarlunga</small><h1>Play on a PC</h1><p>Open this link on a desktop or laptop with a keyboard and mouse to fly the drone and explore the reef.</p><button>Copy game link</button></section>')
+ const copy=splash.querySelector('button')
+ copy.onclick=async()=>{
+  try{await navigator.clipboard.writeText(location.href);copy.textContent='Link copied ✓'}
+  catch{window.prompt('Copy this link to your PC',location.href)}
+ }
+}else{
+ const script=document.createElement('script')
+ script.src='app.js'
+ document.body.appendChild(script)
+}
+</script></html>
